@@ -1,0 +1,51 @@
+
+lib/
+│
+├── main.dart
+├── app.dart
+│
+├── core/
+│   ├── config/
+│   ├── constants/
+│   ├── theme/
+│   ├── localization/
+│   ├── routing/
+│   ├── services/
+│   └── utils/
+│
+├── shared/
+│   ├── widgets/
+│   └── models/
+│
+├── features/
+│   │
+│   ├── authentication/
+│   │   ├── data/
+│   │   ├── domain/
+│   │   └── presentation/
+│   │
+│   ├── customer/
+│   │   ├── home/
+│   │   ├── categories/
+│   │   ├── products/
+│   │   ├── wishlist/
+│   │   ├── cart/
+│   │   ├── checkout/
+│   │   ├── orders/
+│   │   └── profile/
+│   │
+│   ├── admin/
+│   │   ├── dashboard/
+│   │   ├── products/
+│   │   ├── categories/
+│   │   ├── orders/
+│   │   ├── customers/
+│   │   ├── inventory/
+│   │   ├── reports/
+│   │   └── settings/
+│   │
+│   └── settings/
+│
+└── l10n/
+    ├── app_en.arb
+    └── app_ar.arb
