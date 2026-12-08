@@ -41,7 +41,12 @@ class _BottomNavbarState extends State<BottomNavbar> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.sizeOf(context).height*0.02),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.sizeOf(context).height*0.02,
+        left: MediaQuery.sizeOf(context).width*0.02,
+        right: MediaQuery.sizeOf(context).width*0.02,
+        top: MediaQuery.sizeOf(context).height*0.02
+        ),
       child:
     Container(
       decoration: BoxDecoration(
@@ -56,6 +61,7 @@ class _BottomNavbarState extends State<BottomNavbar> {
           ),
         ],
       ),
+      height: MediaQuery.sizeOf(context).height * 0.07,
       child: Padding(
         padding: EdgeInsets.symmetric(vertical: 10),
         child:

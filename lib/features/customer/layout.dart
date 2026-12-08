@@ -19,10 +19,25 @@ class _LayoutState extends State<Layout> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        // backgroundColor: Colors.transparent,
+        backgroundColor: AppColors.champagneBeige,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
         title: Header(title: widget.title),
             ),
-        body: widget.body,
-      bottomNavigationBar: BottomNavbar(isAdmin: widget.isAdmin)
+        body: Stack(
+          children: [
+            SingleChildScrollView(
+              child: widget.body,
+            ),
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: BottomNavbar(isAdmin: widget.isAdmin),
+            ),
+          ],
+        )
+
     );
   }
 }

@@ -11,7 +11,8 @@ class Header extends StatelessWidget {
               padding: EdgeInsetsGeometry.only(
                 top: MediaQuery.sizeOf(context).height*0.04,
                 left: MediaQuery.sizeOf(context).width*0.01,
-                right: MediaQuery.sizeOf(context).width*0.01
+                right: MediaQuery.sizeOf(context).width*0.01,
+                bottom: MediaQuery.sizeOf(context).height*0.04
               ),
               child: Row(
               children:[
