@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:store/features/admin/add_products.dart';
+// import 'package:store/features/admin/add_products.dart';
+import 'package:store/features/customer/home.dart';
 
 class Store extends StatelessWidget {
   const Store({super.key});
@@ -12,7 +13,7 @@ class Store extends StatelessWidget {
       theme: ThemeData(
         primarySwatch: Colors.blue,
       ),
-      home: AddProducts()
+      home: HomeCustomer()
     );
   }
 }
