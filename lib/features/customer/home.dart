@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:store/themes/colors.dart';
+import 'package:store/widgets/bottom_navbar.dart';
 
 class HomeCustomer extends StatefulWidget {
   const HomeCustomer({super.key});
@@ -45,6 +46,7 @@ class _HomeCustomerState extends State<HomeCustomer> {
             
           ]
             ),
+      bottomNavigationBar: BottomNavbar(isAdmin: false)
     );
   }
 }
