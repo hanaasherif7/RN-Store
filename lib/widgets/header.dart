@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:store/themes/colors.dart';
 
 class Header extends StatelessWidget {
@@ -24,7 +24,7 @@ class Header extends StatelessWidget {
                 Text(
                   "Welcome, Customer",
                   style: TextStyle(
-                    color: AppColors.textPrimary,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 30,
                     fontWeight: FontWeight.bold,
                   ),

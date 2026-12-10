@@ -1,8 +1,7 @@
 import 'dart:io';
-import 'package:material_ui/material_ui.dart';
-import 'package:image_picker/image_picker.dart'; // لو هتختاري صورة من المعرض
-import 'package:store/features/customer/layout.dart';
-import 'package:store/models/product_model.dart';
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:store/core/error_dialog.dart';
 import 'package:store/themes/colors.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -18,6 +17,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
 
   final _nameController = TextEditingController();
   final _priceController = TextEditingController();
+  final _stockController = TextEditingController(text: '10');
   final _descriptionController = TextEditingController();
 
   File? _selectedImage;
@@ -27,11 +27,11 @@ class _AddProductScreenState extends State<AddProductScreen> {
   void dispose() {
     _nameController.dispose();
     _priceController.dispose();
+    _stockController.dispose();
     _descriptionController.dispose();
     super.dispose();
   }
 
-  // دالة اختيار صورة المنتج من الجهاز
   Future<void> _pickImage() async {
     final picker = ImagePicker();
     final pickedFile = await picker.pickImage(source: ImageSource.gallery);
@@ -42,80 +42,88 @@ class _AddProductScreenState extends State<AddProductScreen> {
     }
   }
 
-  // دالة حفظ المنتج
   Future<void> _saveProduct() async {
-  if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate()) return;
 
-  if (_selectedImage == null) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('من فضلك اختاري صورة للمنتج')),
-    );
-    return;
-  }
-
-  setState(() => _isLoading = true);
-
-  try {
-    final supabase = Supabase.instance.client;
-
-    // 1. رفع الصورة لـ bucket اسمه product-images
-    final fileName = '${DateTime.now().millisecondsSinceEpoch}.jpg';
-    await supabase.storage
-        .from('product-images')
-        .upload(fileName, _selectedImage!);
-
-    // 2. أخذ رابط الصورة المباشر
-    final imageUrl = supabase.storage
-        .from('product-images')
-        .getPublicUrl(fileName);
-
-    // 3. حفظ بيانات المنتج في جدول products
-    await supabase.from('products').insert({
-      'name': _nameController.text.trim(),
-      'price': double.parse(_priceController.text.trim()),
-      'image_url': imageUrl,
-      'description': _descriptionController.text.trim(),
-    });
-
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم إضافة المنتج بنجاح!')),
+    if (_selectedImage == null) {
+      AppErrorDialog.show(
+        context,
+        title: 'Missing Image',
+        error: 'Please select a product image first.',
       );
-      if (Navigator.canPop(context)) {
-        Navigator.pop(context);
-      } else {
-        _nameController.clear();
-        _priceController.clear();
-        _descriptionController.clear();
-        setState(() => _selectedImage = null);
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    try {
+      final supabase = Supabase.instance.client;
+
+      // 1. رفع الصورة لـ bucket اسمه product-images
+      final fileName = '${DateTime.now().millisecondsSinceEpoch}.jpg';
+      await supabase.storage
+          .from('product-images')
+          .upload(fileName, _selectedImage!);
+
+      // 2. أخذ رابط الصورة المباشر
+      final imageUrl =
+          supabase.storage.from('product-images').getPublicUrl(fileName);
+
+      // 3. حفظ بيانات المنتج + الكمية المتاحة في جدول products
+      await supabase.from('products').insert({
+        'name': _nameController.text.trim(),
+        'price': double.parse(_priceController.text.trim()),
+        'stock': int.parse(_stockController.text.trim()),
+        'image_url': imageUrl,
+        'description': _descriptionController.text.trim(),
+      });
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Product added successfully!'),
+            backgroundColor: AppColors.primary,
+          ),
+        );
+        if (Navigator.canPop(context)) {
+          Navigator.pop(context);
+        } else {
+          _nameController.clear();
+          _priceController.clear();
+          _stockController.text = '10';
+          _descriptionController.clear();
+          setState(() => _selectedImage = null);
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        AppErrorDialog.show(
+          context,
+          title: 'Failed to Add Product',
+          error: e,
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
       }
     }
-    }
-   catch (e) {
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('حصل خطأ: $e')),
-      );
-    }
-  } finally {
-    if (mounted) {
-      setState(() => _isLoading = false);
-    }
   }
-}
 
   @override
   Widget build(BuildContext context) {
-    return Layout(
-      title: 'Add Product',
-      isAdmin: true,
-      body: SingleChildScrollView(
-        padding: EdgeInsets.only(
-          top: MediaQuery.of(context).padding.top + kToolbarHeight + 16,
-          bottom: 110, // عشان الزرار ميتغطاش بالـ BottomNavbar
-          left: 16,
-          right: 16,
+    final fieldFillColor = Theme.of(context).cardColor;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text(
+          'Add New Product',
+          style: TextStyle(fontWeight: FontWeight.bold),
         ),
+        centerTitle: true,
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
         child: Form(
           key: _formKey,
           child: Column(
@@ -125,10 +133,10 @@ class _AddProductScreenState extends State<AddProductScreen> {
               GestureDetector(
                 onTap: _pickImage,
                 child: Container(
-                  height: 180,
+                  height: 190,
                   decoration: BoxDecoration(
-                    color: AppColors.background,
-                    borderRadius: BorderRadius.circular(16),
+                    color: fieldFillColor,
+                    borderRadius: BorderRadius.circular(18),
                     border: Border.all(
                       color: AppColors.primary.withValues(alpha: 0.4),
                       width: 1.5,
@@ -136,7 +144,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                   ),
                   child: _selectedImage != null
                       ? ClipRRect(
-                          borderRadius: BorderRadius.circular(15),
+                          borderRadius: BorderRadius.circular(17),
                           child: Image.file(
                             _selectedImage!,
                             width: double.infinity,
@@ -165,28 +173,28 @@ class _AddProductScreenState extends State<AddProductScreen> {
               ),
               const SizedBox(height: 20),
 
-              // 2. حقل اسم المنتج
+              // 2. اسم المنتج
               _buildTextField(
                 controller: _nameController,
                 label: 'Product Name',
-                hint: 'e.g. Leather Bag',
+                hint: 'e.g. Gold Stainless Ring',
                 icon: Icons.inventory_2_outlined,
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Product name is required';
-                  }
-                  return null;
-                },
+                fillColor: fieldFillColor,
+                validator: (value) => (value == null || value.trim().isEmpty)
+                    ? 'Product name is required'
+                    : null,
               ),
               const SizedBox(height: 16),
 
-              // 3. حقل السعر
+              // 3. السعر
               _buildTextField(
                 controller: _priceController,
                 label: 'Price (EGP)',
-                hint: 'e.g. 450',
+                hint: 'e.g. 250',
                 icon: Icons.attach_money,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                fillColor: fieldFillColor,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
                     return 'Price is required';
@@ -199,17 +207,35 @@ class _AddProductScreenState extends State<AddProductScreen> {
               ),
               const SizedBox(height: 16),
 
-              // 4. حقل الوصف (اختياري)
+              // 4. الكمية في المخزون
+              _buildTextField(
+                controller: _stockController,
+                label: 'Stock Quantity',
+                hint: 'e.g. 15',
+                icon: Icons.numbers_outlined,
+                fillColor: fieldFillColor,
+                keyboardType: TextInputType.number,
+                validator: (value) {
+                  if (value == null || int.tryParse(value.trim()) == null) {
+                    return 'Enter a valid quantity';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+
+              // 5. الوصف
               _buildTextField(
                 controller: _descriptionController,
                 label: 'Description (Optional)',
                 hint: 'Write product details...',
                 icon: Icons.description_outlined,
+                fillColor: fieldFillColor,
                 maxLines: 3,
               ),
               const SizedBox(height: 28),
 
-              // 5. زرار الحفظ والإضافة
+              // 6. زرار الحفظ
               SizedBox(
                 height: 52,
                 child: ElevatedButton(
@@ -252,6 +278,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
     required String label,
     required String hint,
     required IconData icon,
+    required Color fillColor,
     TextInputType keyboardType = TextInputType.text,
     int maxLines = 1,
     String? Function(String?)? validator,
@@ -266,19 +293,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
         hintText: hint,
         prefixIcon: Icon(icon, color: AppColors.primary),
         filled: true,
-        fillColor: AppColors.background,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: Colors.grey.shade300),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: AppColors.primary, width: 1.5),
-        ),
+        fillColor: fillColor,
       ),
     );
   }
