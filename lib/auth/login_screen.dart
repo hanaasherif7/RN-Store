@@ -3,6 +3,7 @@ import 'package:store/auth/auth_layout.dart';
 import 'package:store/auth/signup_screen.dart';
 import 'package:store/core/error_dialog.dart';
 import 'package:store/core/notification_service.dart';
+import 'package:store/core/settings_controller.dart';
 import 'package:store/core/validators.dart';
 import 'package:store/features/customer/layout.dart';
 import 'package:store/themes/colors.dart';
@@ -22,6 +23,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool _isLoading = false;
   bool _obscurePassword = true;
+
+  bool get _isAr =>
+      SettingsController.instance.locale.languageCode == 'ar';
 
   @override
   void dispose() {
@@ -58,8 +62,10 @@ class _LoginScreenState extends State<LoginScreen> {
           if (mounted) {
             AppErrorDialog.show(
               context,
-              title: 'Account Suspended',
-              error: 'Your account has been suspended by the store admin.',
+              title: _isAr ? 'تم إيقاف الحساب' : 'Account Suspended',
+              error: _isAr
+                  ? 'تم إيقاف حسابك من قِبل إدارة المتجر.'
+                  : 'Your account has been suspended by the store admin.',
             );
           }
           return;
@@ -81,15 +87,15 @@ class _LoginScreenState extends State<LoginScreen> {
       if (mounted) {
         AppErrorDialog.show(
           context,
-          title: 'Sign In Failed',
-          error: e.message,
+          title: _isAr ? 'فشل تسجيل الدخول' : 'Sign In Failed',
+          error: e,
         );
       }
     } catch (e) {
       if (mounted) {
         AppErrorDialog.show(
           context,
-          title: 'Sign In Failed',
+          title: _isAr ? 'فشل تسجيل الدخول' : 'Sign In Failed',
           error: e,
         );
       }
@@ -108,7 +114,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (mounted) {
         AppErrorDialog.show(
           context,
-          title: 'Google Sign In Failed',
+          title: _isAr ? 'فشل الدخول عبر جوجل' : 'Google Sign In Failed',
           error: e,
         );
       }
@@ -120,8 +126,10 @@ class _LoginScreenState extends State<LoginScreen> {
     final cardColor = Theme.of(context).cardColor;
 
     return AuthLayout(
-      title: 'Welcome Back',
-      subtitle: 'Sign in to continue shopping at RN Store',
+      title: _isAr ? 'مرحباً بعودتك' : 'Welcome Back',
+      subtitle: _isAr
+          ? 'سجّل الدخول لمتابعة التسوق في RN Store'
+          : 'Sign in to continue shopping at RN Store',
       child: Form(
         key: _formKey,
         autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -133,7 +141,7 @@ class _LoginScreenState extends State<LoginScreen> {
               keyboardType: TextInputType.emailAddress,
               validator: AppValidators.validateEmail,
               decoration: InputDecoration(
-                labelText: 'Email',
+                labelText: _isAr ? 'البريد الإلكتروني' : 'Email',
                 prefixIcon: Icon(Icons.email_outlined, color: AppColors.primary),
                 filled: true,
                 fillColor: cardColor,
@@ -143,10 +151,11 @@ class _LoginScreenState extends State<LoginScreen> {
             TextFormField(
               controller: _passwordController,
               obscureText: _obscurePassword,
-              validator: (v) =>
-                  (v == null || v.isEmpty) ? 'Password is required' : null,
+              validator: (v) => (v == null || v.isEmpty)
+                  ? (_isAr ? 'كلمة المرور مطلوبة' : 'Password is required')
+                  : null,
               decoration: InputDecoration(
-                labelText: 'Password',
+                labelText: _isAr ? 'كلمة المرور' : 'Password',
                 prefixIcon: Icon(Icons.lock_outline, color: AppColors.primary),
                 suffixIcon: IconButton(
                   icon: Icon(
@@ -181,9 +190,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           strokeWidth: 2.5,
                         ),
                       )
-                    : const Text(
-                        'Sign In',
-                        style: TextStyle(
+                    : Text(
+                        _isAr ? 'تسجيل الدخول' : 'Sign In',
+                        style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                         ),
@@ -196,8 +205,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 Expanded(child: Divider(color: Colors.grey.shade300)),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child:
-                      Text('OR', style: TextStyle(color: Colors.grey.shade500)),
+                  child: Text(
+                    _isAr ? 'أو' : 'OR',
+                    style: TextStyle(color: Colors.grey.shade500),
+                  ),
                 ),
                 Expanded(child: Divider(color: Colors.grey.shade300)),
               ],
@@ -208,9 +219,9 @@ class _LoginScreenState extends State<LoginScreen> {
               child: OutlinedButton.icon(
                 onPressed: _isLoading ? null : _signInWithGoogle,
                 icon: const Icon(Icons.g_mobiledata, size: 30, color: Colors.red),
-                label: const Text(
-                  'Continue with Google',
-                  style: TextStyle(
+                label: Text(
+                  _isAr ? 'المتابعة باستخدام Google' : 'Continue with Google',
+                  style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                   ),
@@ -228,7 +239,7 @@ class _LoginScreenState extends State<LoginScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  "Don't have an account? ",
+                  _isAr ? 'ليس لديك حساب؟ ' : "Don't have an account? ",
                   style: TextStyle(color: AppColors.textSecondary),
                 ),
                 GestureDetector(
@@ -239,7 +250,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     );
                   },
                   child: Text(
-                    'Sign Up',
+                    _isAr ? 'إنشاء حساب' : 'Sign Up',
                     style: TextStyle(
                       color: AppColors.primary,
                       fontWeight: FontWeight.bold,

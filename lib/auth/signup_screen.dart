@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:store/auth/auth_layout.dart';
 import 'package:store/auth/login_screen.dart';
 import 'package:store/core/error_dialog.dart';
+import 'package:store/core/settings_controller.dart';
 import 'package:store/core/validators.dart';
 import 'package:store/core/verify_email_dialog.dart';
-import 'package:store/features/customer/home_customer.dart';
+import 'package:store/features/customer/layout.dart';
 import 'package:store/themes/colors.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -24,6 +25,9 @@ class _SignupScreenState extends State<SignupScreen> {
 
   bool _isLoading = false;
   bool _obscurePassword = true;
+
+  bool get _isAr =>
+      SettingsController.instance.locale.languageCode == 'ar';
 
   @override
   void dispose() {
@@ -56,7 +60,6 @@ class _SignupScreenState extends State<SignupScreen> {
       if (!mounted) return;
 
       if (res.user != null) {
-        // لو Confirm Email متفعل في Supabase، بيظهر ديالوج التفعيل ومش بيدخله غير لما يضغط اللينك
         if (res.session == null || res.user!.emailConfirmedAt == null) {
           await VerifyEmailDialog.show(
             context,
@@ -66,7 +69,7 @@ class _SignupScreenState extends State<SignupScreen> {
         } else {
           Navigator.pushReplacement(
             context,
-            MaterialPageRoute(builder: (_) => const CustomerHomeScreen()),
+            MaterialPageRoute(builder: (_) => const Layout(isAdmin: false)),
           );
         }
       }
@@ -74,15 +77,15 @@ class _SignupScreenState extends State<SignupScreen> {
       if (mounted) {
         AppErrorDialog.show(
           context,
-          title: 'Sign Up Failed',
-          error: e.message,
+          title: _isAr ? 'فشل إنشاء الحساب' : 'Sign Up Failed',
+          error: e,
         );
       }
     } catch (e) {
       if (mounted) {
         AppErrorDialog.show(
           context,
-          title: 'Sign Up Failed',
+          title: _isAr ? 'فشل إنشاء الحساب' : 'Sign Up Failed',
           error: e,
         );
       }
@@ -101,7 +104,7 @@ class _SignupScreenState extends State<SignupScreen> {
       if (mounted) {
         AppErrorDialog.show(
           context,
-          title: 'Google Sign Up Failed',
+          title: _isAr ? 'فشل التسجيل عبر جوجل' : 'Google Sign Up Failed',
           error: e,
         );
       }
@@ -110,9 +113,13 @@ class _SignupScreenState extends State<SignupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final cardColor = Theme.of(context).cardColor;
+
     return AuthLayout(
-      title: 'Create Account',
-      subtitle: 'Join RN Store and start shopping',
+      title: _isAr ? 'إنشاء حساب جديد' : 'Create Account',
+      subtitle: _isAr
+          ? 'انضم إلى RN Store وابدأ التسوق'
+          : 'Join RN Store and start shopping',
       child: Form(
         key: _formKey,
         autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -121,23 +128,26 @@ class _SignupScreenState extends State<SignupScreen> {
           children: [
             _buildField(
               controller: _nameController,
-              label: 'Full Name',
+              label: _isAr ? 'الاسم بالكامل' : 'Full Name',
               icon: Icons.person_outline,
+              fillColor: cardColor,
               validator: AppValidators.validateName,
             ),
             const SizedBox(height: 14),
             _buildField(
               controller: _phoneController,
-              label: 'Phone Number',
+              label: _isAr ? 'رقم الهاتف' : 'Phone Number',
               icon: Icons.phone_outlined,
+              fillColor: cardColor,
               keyboardType: TextInputType.phone,
               validator: AppValidators.validatePhone,
             ),
             const SizedBox(height: 14),
             _buildField(
               controller: _emailController,
-              label: 'Email',
+              label: _isAr ? 'البريد الإلكتروني' : 'Email',
               icon: Icons.email_outlined,
+              fillColor: cardColor,
               keyboardType: TextInputType.emailAddress,
               validator: AppValidators.validateEmail,
             ),
@@ -147,7 +157,7 @@ class _SignupScreenState extends State<SignupScreen> {
               obscureText: _obscurePassword,
               validator: AppValidators.validateStrongPassword,
               decoration: InputDecoration(
-                labelText: 'Password',
+                labelText: _isAr ? 'كلمة المرور' : 'Password',
                 errorMaxLines: 2,
                 prefixIcon: Icon(Icons.lock_outline, color: AppColors.primary),
                 suffixIcon: IconButton(
@@ -159,7 +169,7 @@ class _SignupScreenState extends State<SignupScreen> {
                       setState(() => _obscurePassword = !_obscurePassword),
                 ),
                 filled: true,
-                fillColor: AppColors.background,
+                fillColor: cardColor,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
                   borderSide: BorderSide.none,
@@ -187,9 +197,9 @@ class _SignupScreenState extends State<SignupScreen> {
                           strokeWidth: 2.5,
                         ),
                       )
-                    : const Text(
-                        'Sign Up',
-                        style: TextStyle(
+                    : Text(
+                        _isAr ? 'إنشاء حساب' : 'Sign Up',
+                        style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                         ),
@@ -202,8 +212,10 @@ class _SignupScreenState extends State<SignupScreen> {
                 Expanded(child: Divider(color: Colors.grey.shade300)),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child:
-                      Text('OR', style: TextStyle(color: Colors.grey.shade500)),
+                  child: Text(
+                    _isAr ? 'أو' : 'OR',
+                    style: TextStyle(color: Colors.grey.shade500),
+                  ),
                 ),
                 Expanded(child: Divider(color: Colors.grey.shade300)),
               ],
@@ -214,12 +226,11 @@ class _SignupScreenState extends State<SignupScreen> {
               child: OutlinedButton.icon(
                 onPressed: _isLoading ? null : _signUpWithGoogle,
                 icon: const Icon(Icons.g_mobiledata, size: 30, color: Colors.red),
-                label: const Text(
-                  'Continue with Google',
-                  style: TextStyle(
+                label: Text(
+                  _isAr ? 'المتابعة باستخدام Google' : 'Continue with Google',
+                  style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
-                    color: Colors.black87,
                   ),
                 ),
                 style: OutlinedButton.styleFrom(
@@ -235,7 +246,7 @@ class _SignupScreenState extends State<SignupScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  'Already have an account? ',
+                  _isAr ? 'لديك حساب بالفعل؟ ' : 'Already have an account? ',
                   style: TextStyle(color: AppColors.textSecondary),
                 ),
                 GestureDetector(
@@ -246,7 +257,7 @@ class _SignupScreenState extends State<SignupScreen> {
                     );
                   },
                   child: Text(
-                    'Sign In',
+                    _isAr ? 'تسجيل الدخول' : 'Sign In',
                     style: TextStyle(
                       color: AppColors.primary,
                       fontWeight: FontWeight.bold,
@@ -265,6 +276,7 @@ class _SignupScreenState extends State<SignupScreen> {
     required TextEditingController controller,
     required String label,
     required IconData icon,
+    required Color fillColor,
     TextInputType keyboardType = TextInputType.text,
     String? Function(String?)? validator,
   }) {
@@ -277,7 +289,7 @@ class _SignupScreenState extends State<SignupScreen> {
         errorMaxLines: 2,
         prefixIcon: Icon(icon, color: AppColors.primary),
         filled: true,
-        fillColor: AppColors.background,
+        fillColor: fillColor,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide.none,

@@ -1,29 +1,75 @@
+import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:store/core/settings_controller.dart';
 import 'package:store/themes/colors.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AppErrorDialog {
+  static bool get _isAr =>
+      SettingsController.instance.locale.languageCode == 'ar';
+
   static String _getFriendlyMessage(dynamic error) {
+    // 1. أخطاء Supabase Auth المباشرة
+    if (error is AuthException) {
+      final msg = error.message.toLowerCase();
+
+      if (msg.contains('invalid login credentials') ||
+          msg.contains('invalid_credentials')) {
+        return _isAr
+            ? 'البريد الإلكتروني غير مسجل أو كلمة المرور غير صحيحة.\nإذا لم يكن لديك حساب، يرجى إنشاء حساب أولاً.'
+            : 'This email is not registered or the password is incorrect.\nIf you don\'t have an account, please sign up first.';
+      }
+      if (msg.contains('user already registered') ||
+          msg.contains('already exists')) {
+        return _isAr
+            ? 'هذا البريد الإلكتروني مسجل بالفعل. يرجى تسجيل الدخول بدلاً من ذلك.'
+            : 'This email is already registered. Please sign in instead.';
+      }
+      if (msg.contains('only request this after') ||
+          msg.contains('rate limit') ||
+          error.statusCode == '429') {
+        return _isAr
+            ? 'محاولات كثيرة متتالية. يرجى الانتظار دقيقة ثم المحاولة مرة أخرى.'
+            : 'Too many attempts. Please wait 1 minute and try again.';
+      }
+      if (msg.contains('email not confirmed')) {
+        return _isAr
+            ? 'يرجى تفعيل بريدك الإلكتروني أولاً من خلال الرابط المرسل إليك.'
+            : 'Please verify your email address first via the link sent to you.';
+      }
+      if (msg.contains('weak_password') || msg.contains('password')) {
+        return _isAr
+            ? 'كلمة المرور ضعيفة. يرجى اختيار كلمة مرور أقوى.'
+            : 'Password is too weak. Please choose a stronger password.';
+      }
+      if (msg.contains('invalid email') || msg.contains('unable to validate email')) {
+        return _isAr
+            ? 'صيغة البريد الإلكتروني غير صحيحة.'
+            : 'Please enter a valid email address.';
+      }
+
+      return error.message;
+    }
+
+    // 2. أخطاء الشبكة والاتصال بالسيرفر
     final raw = error.toString();
     final msg = raw.toLowerCase();
 
-    if (msg.contains('invalid login credentials') ||
-        msg.contains('invalid_credentials')) {
-      return 'This email is not registered or the password is incorrect.\nIf you don\'t have an account, please sign up first.';
-    } else if (msg.contains('user already registered') ||
-        msg.contains('already exists')) {
-      return 'This email is already registered. Please sign in instead.';
-    } else if (msg.contains('only request this after') ||
-        msg.contains('rate limit')) {
-      return 'Too many attempts. Please wait 1 minute and try again.';
-    } else if (msg.contains('email not confirmed')) {
-      return 'Please verify your email address first via the link sent to you.';
-    } else if (msg.contains('socketexception') ||
+    if (error is SocketException ||
+        error is TimeoutException ||
+        msg.contains('socketexception') ||
         msg.contains('failed host lookup') ||
+        msg.contains('clientexception') ||
+        msg.contains('connection timed out') ||
         msg.contains('network')) {
-      return 'No internet connection. Please check your network and try again.';
+      return _isAr
+          ? 'تعذّر الاتصال بالخادم. تأكد من اتصالك بالإنترنت أو جرّب التبديل بين Wi-Fi وبيانات الهاتف.'
+          : 'Unable to reach the server. Please check your internet connection or try switching between Wi-Fi and mobile data.';
     }
 
-    return raw;
+    // 3. تنظيف أي زوائد من الأخطاء غير المتوقعة
+    return raw.replaceFirst('Exception: ', '');
   }
 
   static void show(
@@ -39,7 +85,7 @@ class AppErrorDialog {
       context: context,
       useRootNavigator: false,
       builder: (ctx) => Dialog(
-        backgroundColor: Colors.white,
+        backgroundColor: Theme.of(context).cardColor,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(24),
         ),
@@ -64,6 +110,7 @@ class AppErrorDialog {
               const SizedBox(height: 16),
               Text(
                 title,
+                textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
@@ -122,7 +169,7 @@ class AppErrorDialog {
                           ),
                         ),
                         child: Text(
-                          'Cancel',
+                          _isAr ? 'إلغاء' : 'Cancel',
                           style: TextStyle(
                             fontSize: 15,
                             color: AppColors.textPrimary,
@@ -139,9 +186,9 @@ class AppErrorDialog {
                             borderRadius: BorderRadius.circular(14),
                           ),
                         ),
-                        child: const Text(
-                          'Got it',
-                          style: TextStyle(
+                        child: Text(
+                          _isAr ? 'حسناً' : 'Got it',
+                          style: const TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
                           ),

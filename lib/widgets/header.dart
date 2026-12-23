@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:store/themes/colors.dart';
 
 class Header extends StatelessWidget {
   final String title;
